@@ -76,14 +76,15 @@ class StructuredOutputCompliance(base_metric.BaseMetric):
     def score(
         self,
         output: str,
-        schema: Optional[str] = None,
+        schema: Optional[template.SchemaType] = None,
         **ignored_kwargs: Any,
     ) -> score_result.ScoreResult:
         """
         Synchronously compute the structured output compliance score.
         Args:
             output: The LLM's output to validate.
-            schema: Optional JSON or Pydantic schema to validate against.
+            schema: Optional schema to validate against: a JSON schema dict,
+                a pydantic model class or a text description.
         Returns:
             score_result.ScoreResult: An object containing the compliance score and reasons.
         """
@@ -112,14 +113,15 @@ class StructuredOutputCompliance(base_metric.BaseMetric):
     async def ascore(
         self,
         output: str,
-        schema: Optional[str] = None,
+        schema: Optional[template.SchemaType] = None,
         **ignored_kwargs: Any,
     ) -> score_result.ScoreResult:
         """
         Asynchronously compute the structured output compliance score.
         Args:
             output: The LLM's output to validate.
-            schema: Optional JSON or Pydantic schema to validate against.
+            schema: Optional schema to validate against: a JSON schema dict,
+                a pydantic model class or a text description.
         Returns:
             score_result.ScoreResult: An object containing the compliance score and reasons.
         """
