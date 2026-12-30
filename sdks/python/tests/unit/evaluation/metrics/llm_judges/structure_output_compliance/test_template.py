@@ -1,3 +1,7 @@
+import json
+
+import pydantic
+
 from opik.evaluation.metrics.llm_judges.structure_output_compliance import template
 from opik.evaluation.metrics.llm_judges.structure_output_compliance.schema import (
     FewShotExampleStructuredOutputCompliance,
@@ -40,6 +44,33 @@ class TestStructuredOutputComplianceTemplate:
         assert output in user_content
         assert schema in user_content
         assert "(No schema provided — assume valid JSON.)" not in user_content
+
+    def test_build_messages__pydantic_model_schema__fields_rendered_as_json_schema(
+        self,
+    ):
+        class User(pydantic.BaseModel):
+            name: str
+            age: int
+
+        messages = template.build_messages(output='{"name": "John"}', schema=User)
+        _, user_content = _system_user(messages)
+
+        rendered = user_content.split("<schema>\n", 1)[1].split("\n</schema>", 1)[0]
+        assert json.loads(rendered) == User.model_json_schema()
+        assert "<class" not in user_content
+
+    def test_build_messages__dict_schema__rendered_as_json(self):
+        schema = {
+            "type": "object",
+            "required": ["name", "age"],
+            "additionalProperties": False,
+        }
+
+        messages = template.build_messages(output='{"name": "John"}', schema=schema)
+        _, user_content = _system_user(messages)
+
+        rendered = user_content.split("<schema>\n", 1)[1].split("\n</schema>", 1)[0]
+        assert json.loads(rendered) == schema
 
     def test_build_messages__few_shot_examples_provided__examples_appear_in_system_content(
         self,

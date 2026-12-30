@@ -1,4 +1,7 @@
-from typing import List, Optional
+import json
+from typing import Any, Dict, List, Optional, Type, Union
+
+import pydantic
 
 from opik.evaluation.models import base_model
 
@@ -54,9 +57,22 @@ def _format_examples(
     return f"\n\nExamples:\n\n{rendered}\n"
 
 
+SchemaType = Union[str, Dict[str, Any], Type[pydantic.BaseModel]]
+
+
+def _render_schema(schema: SchemaType) -> str:
+    # A pydantic class or a dict would otherwise reach the prompt as its Python
+    # repr, so the judge would see "<class 'User'>" instead of the fields.
+    if isinstance(schema, type) and issubclass(schema, pydantic.BaseModel):
+        return json.dumps(schema.model_json_schema(), indent=2, ensure_ascii=False)
+    if isinstance(schema, dict):
+        return json.dumps(schema, indent=2, ensure_ascii=False, default=str)
+    return str(schema)
+
+
 def build_messages(
     output: str,
-    schema: Optional[str] = None,
+    schema: Optional[SchemaType] = None,
     few_shot_examples: Optional[List[FewShotExampleStructuredOutputCompliance]] = None,
 ) -> List[base_model.ConversationDict]:
     """Build the [system, user] message pair for a compliance judgment.
@@ -67,6 +83,8 @@ def build_messages(
     """
     examples_str = _format_examples(few_shot_examples)
     schema_value = schema if schema else "(No schema provided — assume valid JSON.)"
+    if not isinstance(schema_value, str):
+        schema_value = _render_schema(schema_value)
 
     system_content = f"{_INSTRUCTIONS}{examples_str}"
     user_content = (
